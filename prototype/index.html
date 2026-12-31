@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F2744" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>RN Fleet — Interactive Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #eef2f6;
+      --card: #ffffff;
+      --border: #dbe3ee;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-scroll::-webkit-scrollbar { width: 4px; }
+    .app-scroll::-webkit-scrollbar-thumb { background: rgba(15, 39, 68, 0.2); border-radius: 99px; }
+    .rn-navy { background-color: #0F2744; }
+    .rn-navy-grad { background: linear-gradient(135deg, #0F2744 0%, #1D4168 100%); }
+    .rn-amber { background-color: #F59E0B; }
+    @media (min-width: 1024px) {
+      .phone-shell {
+        width: 390px;
+        height: 780px;
+        border-radius: 38px;
+        box-shadow: 0 28px 65px -16px rgba(15, 39, 68, 0.35), 0 0 0 10px #1e293b, 0 0 0 12px #334155;
+      }
+    }
+    @media (max-width: 1023px) {
+      .phone-shell {
+        width: 100%;
+        height: 100dvh;
+        border-radius: 0;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="lg:max-w-5xl lg:mx-auto lg:px-6 lg:py-8 flex flex-col lg:flex-row gap-8 items-start justify-center min-h-[100dvh]">
+    <!-- Desktop Side Guide Panel -->
+    <aside class="hidden lg:block w-80 shrink-0 space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl rn-amber flex items-center justify-center text-[#0F2744] font-black text-lg">
+            RN
+          </div>
+          <div>
+            <h1 class="text-base font-bold text-slate-900 leading-tight">RN Fleet Prototype</h1>
+            <p class="text-xs text-slate-500">Mumbai Fleet Management App</p>
+          </div>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Interactive prototype mirroring the Flutter &amp; Firebase <strong>RN Fleet</strong> Android app. Test <strong>Driver</strong>, <strong>Manager (Mumbai)</strong>, and <strong>Owner (All Cities)</strong> flows live.
+        </p>
+
+        <div class="pt-2 border-t border-slate-200 space-y-2">
+          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Quick Switch Role</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="switchView('login')" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-amber-500 text-xs font-semibold text-slate-800 transition text-left">
+              Login Screen
+            </button>
+            <button onclick="loginAs('driver')" class="px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-blue-700 transition text-left">
+              Driver View
+            </button>
+            <button onclick="loginAs('manager')" class="px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-800 transition text-left">
+              Manager (Mumbai)
+            </button>
+            <button onclick="loginAs('owner')" class="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-700 transition text-left">
+              Owner (All Cities)
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 space-y-1.5 text-xs text-slate-600">
+          <div class="font-bold text-slate-900">Developer Walkthrough Checklist:</div>
+          <div>1. <strong>Manager → Drivers → Amit Verma</strong>: Approve DL only (stays <b>BLOCKED</b>), then approve Address Proof (auto-flips to <b>ACTIVE</b>).</div>
+          <div>2. <strong>Cars → Assign Driver</strong>: Blocked for <b>BLOCKED</b> drivers; allowed only when <b>ACTIVE</b>.</div>
+          <div>3. <strong>Expiry</strong> tab: Expired papers &amp; licences highlighted in red.</div>
+          <div>4. <strong>Rent</strong> tab: Tap <b>Mark Payment Received</b> (UPI / Cash / Bank) to update ledger.</div>
+        </div>
+
+        <button onclick="resetDemo()" class="w-full py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
+          Reset Demo Data
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile App Viewport (Edge-to-edge on phones, framed on desktop) -->
+    <main class="w-full lg:w-auto flex justify-center">
+      <div class="phone-shell relative bg-[#F4F6F9] text-[#0F172A] overflow-hidden flex flex-col">
+        <!-- Desktop-only fake Android Status Bar -->
+        <div class="hidden lg:flex rn-navy text-white px-6 pt-2.5 pb-1.5 items-center justify-between text-xs font-semibold shrink-0">
+          <span>08:00</span>
+          <div class="w-20 h-4 bg-black/40 rounded-full"></div>
+          <div class="flex items-center gap-1.5">
+            <span>5G</span>
+            <span>92%</span>
+          </div>
+        </div>
+
+        <!-- App Bar -->
+        <header id="appBar" class="hidden rn-navy text-white px-4 py-3 items-center justify-between shrink-0 shadow-sm">
+          <div class="flex items-center gap-2 min-w-0">
+            <button id="backBtn" onclick="goBack()" class="hidden p-1 -ml-1 rounded-lg hover:bg-white/10" title="Back">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <span id="appBarTitle" class="font-bold text-[16px] truncate">RN Fleet</span>
+            <span class="px-1.5 py-0.5 rounded bg-[#F59E0B] text-[#0F2744] text-[10px] font-extrabold shrink-0">DEMO</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="openRoleSheet()" class="lg:hidden px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold" title="Switch Role">
+              Switch
+            </button>
+            <button onclick="openNotifications()" class="relative p-1.5 rounded-lg hover:bg-white/10" title="Notifications">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 11-6 0"/></svg>
+              <span id="notifBadge" class="hidden absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+            </button>
+            <button onclick="logout()" class="p-1.5 rounded-lg hover:bg-white/10" title="Logout">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Scrollable App Body -->
+        <div id="appBody" class="flex-1 overflow-y-auto app-scroll bg-[#F4F6F9]"></div>
+
+        <!-- Bottom Navigation Bar -->
+        <nav id="bottomNav" class="hidden bg-white border-t border-slate-200 px-1 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shrink-0 flex items-stretch justify-around"></nav>
+
+        <!-- Toast -->
+        <div id="toast" class="hidden absolute bottom-20 left-4 right-4 z-50 px-4 py-2.5 rounded-xl text-xs font-semibold text-white shadow-lg transition-all"></div>
+
+        <!-- Modal Overlay -->
+        <div id="modalOverlay" class="hidden absolute inset-0 z-40 bg-black/45 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this) closeModal();">
+          <div id="modalCard" class="w-full max-w-md max-h-[82%] bg-white rounded-2xl p-4 overflow-y-auto app-scroll shadow-2xl"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const DOC_TYPES = ['AADHAAR', 'PAN', 'DRIVING_LICENCE', 'ADDRESS_PROOF'];
+    const DOC_LABELS = {
+      AADHAAR: 'Aadhaar Card',
+      PAN: 'PAN Card',
+      DRIVING_LICENCE: 'Driving Licence',
+      ADDRESS_PROOF: 'Address Proof',
+    };
+
+    let state = {};
+
+    function createInitialState() {
+      return {
+        view: 'login',
+        role: null,
+        user: null,
+        tab: 0,
+        prevView: null,
+        selectedDriverId: null,
+        driverSearch: '',
+        driverFilter: 'ALL',
+        expiryFilter: 'ALL',
+        rentFilter: 'ALL',
+        users: {
+          'demo-driver-rajesh': { uid: 'demo-driver-rajesh', name: 'Rajesh Sharma', phone: '+919820111222', role: 'driver', city: 'Mumbai' },
+          'demo-manager-mumbai': { uid: 'demo-manager-mumbai', name: 'Priya Nair', phone: '+919819000111', role: 'manager', city: 'Mumbai' },
+          'demo-owner-all': { uid: 'demo-owner-all', name: 'Nikhil Kulkarni', phone: '+919820999000', role: 'owner', city: 'Mumbai' },
+        },
+        drivers: [
+          { id: 'demo-driver-rajesh', name: 'Rajesh Sharma', phone: '+919820111222', address: 'B-204, Sai Krupa CHS, Andheri East, Mumbai 400069', city: 'Mumbai', status: 'ACTIVE', vehicleId: 'veh-mh01-4821', weeklyRent: 4200 },
+          { id: 'demo-driver-amit', name: 'Amit Verma', phone: '+919820333444', address: 'Room 12, Ganesh Nagar, Ghatkopar West, Mumbai 400086', city: 'Mumbai', status: 'BLOCKED', vehicleId: null, weeklyRent: 4200 },
+          { id: 'demo-driver-suresh', name: 'Suresh Yadav', phone: '+919820555666', address: 'Flat 301, Silver Oak, Malad West, Mumbai 400064', city: 'Mumbai', status: 'ACTIVE', vehicleId: 'veh-mh02-9014', weeklyRent: 5600 },
+          { id: 'demo-driver-vikram', name: 'Vikram Patil', phone: '+919820777888', address: '14/A, Shivaji Colony, Kurla West, Mumbai 400070', city: 'Mumbai', status: 'BLOCKED', vehicleId: null, weeklyRent: 4200 },
+          { id: 'demo-driver-rohan-pune', name: 'Rohan Deshmukh', phone: '+919822999111', address: 'Row House 5, Wakad, Pune 411057', city: 'Pune', status: 'ACTIVE', vehicleId: 'veh-mh12-3309', weeklyRent: 3800 },
+        ],
+        documents: [
+          { id: 'd1', driverId: 'demo-driver-rajesh', type: 'AADHAAR', status: 'APPROVED', expiryDays: null, reason: null },
+          { id: 'd2', driverId: 'demo-driver-rajesh', type: 'PAN', status: 'APPROVED', expiryDays: null, reason: null },
+          { id: 'd3', driverId: 'demo-driver-rajesh', type: 'DRIVING_LICENCE', status: 'APPROVED', expiryDays: 19, reason: null },
+          { id: 'd4', driverId: 'demo-driver-rajesh', type: 'ADDRESS_PROOF', status: 'APPROVED', expiryDays: null, reason: null },
+
+          { id: 'd5', driverId: 'demo-driver-amit', type: 'AADHAAR', status: 'APPROVED', expiryDays: null, reason: null },
+          { id: 'd6', driverId: 'demo-driver-amit', type: 'PAN', status: 'APPROVED', expiryDays: null, reason: null },
+          { id: 'd7', driverId: 'demo-driver-amit', type: 'DRIVING_LICENCE', status: 'PENDING', expiryDays: 365, reason: null },
+          { id: 'd8', driverId: 'demo-driver-amit', type: 'ADDRESS_PROOF', status: 'REJECTED', expiryDays: null, reason: 'Image is blurry. Upload a clear electricity bill.' },
+
+          { id: 'd9', driverId: 'demo-driver-suresh', type: 'AADHAAR', status: 'APPROVED', expiryDays: null, reason: null },
+          { id: 'd10', driverId: 'demo-driver-suresh', type: 'PAN', status: 'APPROVED', expiryDays: null, reason: null },
+          { id: 'd11', driverId: 'demo-driver-suresh', type: 'DRIVING_LICENCE', status: 'APPROVED', expiryDays: 1, reason: null },
+          { id: 'd12', driverId: 'demo-driver-suresh', type: 'ADDRESS_PROOF', status: 'APPROVED', expiryDays: null, reason: null },
+
+          { id: 'd13', driverId: 'demo-driver-vikram', type: 'AADHAAR', status: 'APPROVED', expiryDays: null, reason: null },
+          { id: 'd14', driverId: 'demo-driver-vikram', type: 'PAN', status: 'APPROVED', expiryDays: null, reason: null },
+          { id: 'd15', driverId: 'demo-driver-vikram', type: 'DRIVING_LICENCE', status: 'APPROVED', expiryDays: -3, reason: null },
+          { id: 'd16', driverId: 'demo-driver-vikram', type: 'ADDRESS_PROOF', status: 'APPROVED', expiryDays: null, reason: null },
+
+          { id: 'd17', driverId: 'demo-driver-rohan-pune', type: 'AADHAAR', status: 'APPROVED', expiryDays: null, reason: null },
+          { id: 'd18', driverId: 'demo-driver-rohan-pune', type: 'PAN', status: 'APPROVED', expiryDays: null, reason: null },
+          { id: 'd19', driverId: 'demo-driver-rohan-pune', type: 'DRIVING_LICENCE', status: 'APPROVED', expiryDays: 180, reason: null },
+          { id: 'd20', driverId: 'demo-driver-rohan-pune', type: 'ADDRESS_PROOF', status: 'PENDING', expiryDays: null, reason: null },
+        ],
+        vehicles: [
+          { id: 'veh-mh01-4821', number: 'MH-01-DK-4821', model: 'Maruti WagonR CNG (2024)', city: 'Mumbai', driverId: 'demo-driver-rajesh', rc: 25, ins: 6, fit: 140, per: 210 },
+          { id: 'veh-mh02-9014', number: 'MH-02-FE-9014', model: 'Maruti Ertiga Tour M CNG', city: 'Mumbai', driverId: 'demo-driver-suresh', rc: 180, ins: 65, fit: 20, per: 12 },
+          { id: 'veh-mh03-7745', number: 'MH-03-CP-7745', model: 'Maruti Dzire Tour S CNG', city: 'Mumbai', driverId: null, rc: 300, ins: 120, fit: 95, per: 155 },
+          { id: 'veh-mh01-1120', number: 'MH-01-XY-1120', model: 'Toyota Etios Diesel', city: 'Mumbai', driverId: null, rc: 90, ins: 40, fit: -4, per: 15 },
+          { id: 'veh-mh12-3309', number: 'MH-12-TR-3309', model: 'Hyundai Aura CNG', city: 'Pune', driverId: 'demo-driver-rohan-pune', rc: 22, ins: 100, fit: 150, per: 85 },
+        ],
+        rentBills: [
+          { id: 'b1', driverId: 'demo-driver-rajesh', city: 'Mumbai', week: '17 Dec - 23 Dec', rent: 4200, paid: 4200, due: 0, status: 'PAID' },
+          { id: 'b2', driverId: 'demo-driver-rajesh', city: 'Mumbai', week: '24 Dec - 30 Dec', rent: 4200, paid: 2000, due: 2200, status: 'PARTIAL' },
+          { id: 'b3', driverId: 'demo-driver-suresh', city: 'Mumbai', week: '27 Dec - 02 Jan', rent: 5600, paid: 0, due: 5600, status: 'DUE' },
+          { id: 'b4', driverId: 'demo-driver-rohan-pune', city: 'Pune', week: '26 Dec - 01 Jan', rent: 3800, paid: 0, due: 3800, status: 'DUE' },
+        ],
+        payments: [
+          { id: 'p1', driverId: 'demo-driver-rajesh', amount: 4200, mode: 'UPI', date: '21 Dec 2026' },
+          { id: 'p2', driverId: 'demo-driver-rajesh', amount: 2000, mode: 'CASH', date: '28 Dec 2026' },
+        ],
+        notifications: [
+          { id: 'n1', userId: 'demo-driver-rajesh', type: 'EXPIRY', title: 'Insurance Expiring in 6 Days', body: 'Insurance for MH-01-DK-4821 expires in 6 days.', time: '2h ago', read: false },
+          { id: 'n2', userId: 'demo-driver-rajesh', type: 'RENT', title: 'Rent Payment Reminder', body: 'Balance due ₹2,200 on last week rent bill.', time: '9h ago', read: false },
+          { id: 'n3', userId: 'demo-manager-mumbai', type: 'EXPIRY', title: 'EXPIRED: Vikram Patil DL', body: 'Driving Licence expired 3 days ago. Driver BLOCKED.', time: '1h ago', read: false },
+          { id: 'n4', userId: 'demo-manager-mumbai', type: 'DOC_STATUS', title: 'Pending Document Review', body: 'Amit Verma uploaded Driving Licence for review.', time: '5h ago', read: false },
+          { id: 'n5', userId: 'demo-owner-all', type: 'EXPIRY', title: 'Multi-City Fleet Alert', body: 'Mumbai: 1 expired DL, 1 expired Fitness. Pune: 1 pending doc.', time: '45m ago', read: false },
+        ],
+      };
+    }
+
+    function openRoleSheet() {
+      openModal(`
+        <div class="space-y-2.5">
+          <div class="text-sm font-extrabold">Switch Role / Demo Actions</div>
+          <button onclick="closeModal(); loginAs('driver');" class="w-full text-left p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-blue-700">Driver View (Rajesh Sharma)</button>
+          <button onclick="closeModal(); loginAs('manager');" class="w-full text-left p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800">Manager View (Mumbai)</button>
+          <button onclick="closeModal(); loginAs('owner');" class="w-full text-left p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">Owner View (All Cities)</button>
+          <button onclick="closeModal(); resetDemo();" class="w-full py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Reset Demo Data</button>
+        </div>
+      `);
+    }
+
+    function resetDemo() {
+      state = createInitialState();
+      render();
+      showToast('Demo data reset to initial state', 'info');
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      const colors = { success: 'bg-emerald-600', danger: 'bg-red-600', info: 'bg-[#0F2744]', warning: 'bg-amber-600' };
+      el.className = `absolute bottom-20 left-4 right-4 z-50 px-4 py-2.5 rounded-xl text-xs font-semibold text-white shadow-lg ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function inr(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+
+    function badge(status) {
+      const s = String(status).toUpperCase();
+      let cls = 'bg-blue-50 text-blue-700 border-blue-200';
+      if (['ACTIVE', 'APPROVED', 'PAID', 'ASSIGNED', 'RECEIVED'].includes(s)) cls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      else if (['PENDING', 'PARTIAL'].includes(s)) cls = 'bg-amber-50 text-amber-700 border-amber-200';
+      else if (['BLOCKED', 'REJECTED', 'DUE', 'EXPIRED'].includes(s)) cls = 'bg-red-50 text-red-700 border-red-200';
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${cls} tracking-wide whitespace-nowrap">${s}</span>`;
+    }
+
+    function expiryBadge(days) {
+      if (days < 0) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-300 whitespace-nowrap">Expired ${Math.abs(days)}d ago</span>`;
+      if (days === 0) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-300 whitespace-nowrap">Expires today</span>`;
+      if (days <= 7) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap">${days}d left</span>`;
+      if (days <= 30) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">${days}d left</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">${days}d left</span>`;
+    }
+
+    function getDriver(id) { return state.drivers.find(d => d.id === id); }
+    function getVehicle(id) { return state.vehicles.find(v => v.id === id); }
+    function cityScope() { return state.role === 'owner' ? null : (state.user?.city || 'Mumbai'); }
+    function scopedDrivers() { const c = cityScope(); return state.drivers.filter(d => !c || d.city === c); }
+    function scopedVehicles() { const c = cityScope(); return state.vehicles.filter(v => !c || v.city === c); }
+    function scopedDocs() {
+      const ids = new Set(scopedDrivers().map(d => d.id));
+      return state.documents.filter(d => ids.has(d.driverId));
+    }
+    function scopedBills() { const c = cityScope(); return state.rentBills.filter(b => !c || b.city === c); }
+
+    function getExpiryAlerts() {
+      const list = [];
+      scopedDocs().forEach(doc => {
+        if (doc.expiryDays === null || doc.expiryDays === undefined) return;
+        if (doc.expiryDays <= 30) {
+          const dr = getDriver(doc.driverId);
+          list.push({ id: doc.id, title: `${DOC_LABELS[doc.type]} — ${dr?.name || ''}`, sub: `Driver document • ${dr?.city || ''}`, days: doc.expiryDays, driverId: doc.driverId });
+        }
+      });
+      scopedVehicles().forEach(v => {
+        const dr = v.driverId ? getDriver(v.driverId) : null;
+        [['RC', v.rc], ['Insurance', v.ins], ['Fitness', v.fit], ['Permit', v.per]].forEach(([label, days]) => {
+          if (days <= 30) {
+            list.push({ id: `${v.id}_${label}`, title: `${v.number} — ${label}`, sub: dr ? `${v.model} • ${dr.name}` : `${v.model} • Unassigned`, days, driverId: v.driverId });
+          }
+        });
+      });
+      return list.sort((a, b) => a.days - b.days);
+    }
+
+    function recalcDriverStatus(driverId) {
+      const dr = getDriver(driverId);
+      if (!dr) return;
+      const docs = state.documents.filter(d => d.driverId === driverId);
+      const ok = DOC_TYPES.every(type => {
+        const doc = docs.find(d => d.type === type);
+        if (!doc || doc.status !== 'APPROVED') return false;
+        if (doc.expiryDays !== null && doc.expiryDays < 0) return false;
+        return true;
+      });
+      const next = ok ? 'ACTIVE' : 'BLOCKED';
+      if (dr.status !== next) {
+        dr.status = next;
+        state.notifications.unshift({
+          id: 'n_' + Date.now(),
+          userId: driverId,
+          type: 'DOC_STATUS',
+          title: next === 'ACTIVE' ? 'Account Activated!' : 'Account Blocked',
+          body: next === 'ACTIVE' ? 'All 4 documents approved. Eligible for vehicle.' : 'Blocked until all 4 required documents are approved & valid.',
+          time: 'Just now',
+          read: false,
+        });
+      }
+    }
+
+    function switchView(view) {
+      state.view = view;
+      if (view === 'login') { state.role = null; state.user = null; }
+      render();
+    }
+
+    function loginAs(role) {
+      state.role = role;
+      state.tab = 0;
+      if (role === 'driver') { state.user = state.users['demo-driver-rajesh']; state.view = 'driver'; }
+      else if (role === 'manager') { state.user = state.users['demo-manager-mumbai']; state.view = 'manager'; }
+      else { state.user = state.users['demo-owner-all']; state.view = 'manager'; }
+      render();
+    }
+
+    function logout() { state.role = null; state.user = null; state.view = 'login'; render(); }
+    function openNotifications() { state.prevView = state.view; state.view = 'notifications'; render(); }
+    function openDriverDetail(driverId) { state.prevView = state.view; state.selectedDriverId = driverId; state.view = 'driverDetail'; render(); }
+    function openAddVehicle() { state.prevView = state.view; state.view = 'addVehicle'; render(); }
+    function goBack() { state.view = state.prevView || (state.role === 'driver' ? 'driver' : 'manager'); state.prevView = null; render(); }
+    function setTab(i) { state.tab = i; render(); }
+    function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+    function openModal(html) {
+      document.getElementById('modalCard').innerHTML = html;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+
+    function render() {
+      const appBar = document.getElementById('appBar');
+      const backBtn = document.getElementById('backBtn');
+      const titleEl = document.getElementById('appBarTitle');
+      const body = document.getElementById('appBody');
+      const nav = document.getElementById('bottomNav');
+      const badgeEl = document.getElementById('notifBadge');
+
+      if (state.view === 'login' || state.view === 'otp') {
+        appBar.classList.add('hidden'); appBar.classList.remove('flex');
+        nav.classList.add('hidden');
+        body.innerHTML = state.view === 'login' ? renderLogin() : renderOtp();
+        return;
+      }
+
+      appBar.classList.remove('hidden'); appBar.classList.add('flex');
+      const myUnread = state.notifications.filter(n => n.userId === state.user?.uid && !n.read).length;
+      badgeEl.textContent = myUnread;
+      badgeEl.classList.toggle('hidden', myUnread === 0);
+
+      const isSubpage = ['notifications', 'driverDetail', 'addVehicle'].includes(state.view);
+      backBtn.classList.toggle('hidden', !isSubpage);
+      nav.classList.toggle('hidden', isSubpage);
+
+      if (state.view === 'notifications') { titleEl.textContent = 'Notifications'; body.innerHTML = renderNotifications(); return; }
+      if (state.view === 'driverDetail') { titleEl.textContent = 'Driver Profile & KYC'; body.innerHTML = renderDriverDetail(state.selectedDriverId); return; }
+      if (state.view === 'addVehicle') { titleEl.textContent = 'Add Fleet Vehicle'; body.innerHTML = renderAddVehicle(); return; }
+
+      if (state.role === 'driver') {
+        titleEl.textContent = ['My Vehicle', 'My Documents', 'My Rent', 'My Profile'][state.tab];
+        nav.innerHTML = [
+          ['Vehicle', 'M5 17h14M6 17l1-5h10l1 5M7 12l2-4h6l2 4'],
+          ['Docs', 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z'],
+          ['Rent', 'M6 4h12M6 9h12M9 4c4 0 5 2 5 5s-1 5-5 5h-2l7 6'],
+          ['Profile', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 8a7 7 0 0114 0'],
+        ].map(([label, d], i) => `
+          <button onclick="setTab(${i})" class="flex-1 flex flex-col items-center py-1 rounded-xl ${state.tab === i ? 'text-[#0F2744] font-bold' : 'text-slate-500'}">
+            <span class="px-3 py-1 rounded-full ${state.tab === i ? 'bg-[#F59E0B]/25' : ''}">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>
+            </span>
+            <span class="text-[11px] mt-0.5">${label}</span>
+          </button>`).join('');
+        body.innerHTML = [renderDriverVehicle, renderDriverDocs, renderDriverRent, renderDriverProfile][state.tab]();
+      } else {
+        const scope = state.role === 'owner' ? 'All Cities' : state.user.city;
+        titleEl.textContent = [`RN Fleet • ${scope}`, `Drivers (${scope})`, `Vehicles (${scope})`, 'Expiry Alerts', 'Rent Ledger'][state.tab];
+        const pendDocs = scopedDocs().filter(d => d.status === 'PENDING').length;
+        const expCount = getExpiryAlerts().filter(a => a.days < 0).length;
+        nav.innerHTML = [
+          ['Home', 'M3 12l9-9 9 9M5 10v10h14V10', 0, ''],
+          ['Drivers', 'M16 11a3 3 0 10-6 0 3 3 0 006 0zM4 20a6 6 0 0112 0M19 8v6M22 11h-6', pendDocs, 'bg-amber-600'],
+          ['Cars', 'M5 17h14M6 17l1-5h10l1 5M7 12l2-4h6l2 4', 0, ''],
+          ['Expiry', 'M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z', expCount, 'bg-red-600'],
+          ['Rent', 'M6 4h12M6 9h12M9 4c4 0 5 2 5 5s-1 5-5 5h-2l7 6', 0, ''],
+        ].map(([label, d, count, bcol], i) => `
+          <button onclick="setTab(${i})" class="relative flex-1 flex flex-col items-center py-1 rounded-xl ${state.tab === i ? 'text-[#0F2744] font-bold' : 'text-slate-500'}">
+            <span class="relative px-2.5 py-1 rounded-full ${state.tab === i ? 'bg-[#F59E0B]/25' : ''}">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>
+              ${count > 0 ? `<span class="absolute -top-0.5 right-0 min-w-[15px] h-[15px] px-1 rounded-full ${bcol} text-white text-[9px] font-bold flex items-center justify-center">${count}</span>` : ''}
+            </span>
+            <span class="text-[10.5px] mt-0.5">${label}</span>
+          </button>`).join('');
+        body.innerHTML = [renderManagerDash, renderManagerDrivers, renderManagerVehicles, renderManagerExpiry, renderManagerRent][state.tab]();
+      }
+    }
+
+    function renderLogin() {
+      return `
+        <div class="p-4 pt-[max(1rem,env(safe-area-inset-top))] space-y-4">
+          <div class="rn-navy-grad rounded-3xl p-5 text-white shadow-lg">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl rn-amber flex items-center justify-center text-[#0F2744] font-black text-xl">RN</div>
+              <div>
+                <div class="text-xl font-extrabold tracking-tight">RN Fleet</div>
+                <div class="text-xs text-white/75">Mumbai Car Fleet Operations</div>
+              </div>
+            </div>
+            <div class="mt-4 bg-white/10 rounded-xl px-3 py-2 text-[11.5px] text-white/90 font-medium">
+              KYC Verification • Vehicle Compliance • Weekly Rent
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-slate-900">Mock / Demo Mode</div>
+              <div class="text-[11px] text-slate-500">Pre-loaded Mumbai &amp; Pune fleet</div>
+            </div>
+            <div class="w-11 h-6 rounded-full bg-amber-500 relative"><div class="w-5 h-5 bg-white rounded-full absolute top-0.5 right-0.5 shadow"></div></div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div>
+              <div class="text-sm font-bold text-slate-900">Sign in with Mobile Number</div>
+              <div class="text-[11.5px] text-slate-500">10-digit Indian mobile number (+91 OTP)</div>
+            </div>
+            <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+              <span class="px-3 py-2.5 text-xs font-bold text-slate-700 border-r border-slate-200">🇮🇳 +91</span>
+              <input type="text" value="9820111222" class="flex-1 px-3 py-2.5 text-sm font-semibold bg-transparent outline-none" />
+            </div>
+            <button onclick="state.view='otp'; render();" class="w-full py-2.5 rounded-xl rn-navy text-white text-sm font-bold hover:opacity-95 transition">Send OTP</button>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5">
+            <div class="text-sm font-bold text-slate-900">⚡ Quick Demo Login</div>
+            <button onclick="loginAs('driver')" class="w-full text-left p-3 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between hover:bg-blue-100/70 transition">
+              <div><div class="text-xs font-bold text-blue-700">Driver Demo</div><div class="text-[11px] text-slate-600">Rajesh Sharma • Mumbai (Own data)</div></div>
+              <span class="text-blue-600 font-bold text-lg">›</span>
+            </button>
+            <button onclick="loginAs('manager')" class="w-full text-left p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between hover:bg-amber-100/70 transition">
+              <div><div class="text-xs font-bold text-amber-800">Manager Demo (Mumbai)</div><div class="text-[11px] text-slate-600">Priya Nair • Mumbai city only</div></div>
+              <span class="text-amber-700 font-bold text-lg">›</span>
+            </button>
+            <button onclick="loginAs('owner')" class="w-full text-left p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between hover:bg-emerald-100/70 transition">
+              <div><div class="text-xs font-bold text-emerald-700">Owner Demo (All Cities)</div><div class="text-[11px] text-slate-600">Nikhil Kulkarni • Mumbai + Pune</div></div>
+              <span class="text-emerald-600 font-bold text-lg">›</span>
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function renderOtp() {
+      return `
+        <div class="p-5 pt-[max(2rem,env(safe-area-inset-top))] space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 text-center space-y-3 mt-6">
+            <div class="text-3xl">🔐</div>
+            <div class="text-base font-bold">Verify 6-Digit OTP</div>
+            <div class="text-xs text-slate-500">Sent to +91 9820111222</div>
+            <div class="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 rounded-lg py-1.5 px-2 font-semibold">Demo Mode: pre-filled with 123456</div>
+            <input type="text" value="123456" class="w-full text-center tracking-[0.5em] text-2xl font-extrabold py-2.5 border border-slate-200 rounded-xl" />
+            <button onclick="loginAs('driver')" class="w-full py-2.5 rounded-xl rn-navy text-white text-sm font-bold">Verify &amp; Continue</button>
+            <button onclick="switchView('login')" class="text-xs font-semibold text-slate-500">Change Number</button>
+          </div>
+        </div>`;
+    }
+
+    function renderDriverVehicle() {
+      const dr = getDriver('demo-driver-rajesh');
+      const v = dr.vehicleId ? getVehicle(dr.vehicleId) : null;
+      return `
+        <div class="p-4 space-y-3">
+          <div class="rn-navy-grad rounded-2xl p-4 text-white flex items-center justify-between">
+            <div>
+              <div class="text-base font-extrabold">Namaste, ${dr.name}</div>
+              <div class="text-[11.5px] text-white/75">${dr.city} Fleet • Weekly Rent ${inr(dr.weeklyRent)}</div>
+            </div>
+            ${badge(dr.status)}
+          </div>
+          ${v ? `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-xl">🚕</div>
+              <div>
+                <div class="text-base font-extrabold">${v.number}</div>
+                <div class="text-xs text-slate-500">${v.model}</div>
+              </div>
+            </div>
+            ${v.ins <= 7 ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11.5px] font-semibold text-amber-800">⚠️ Insurance expires in ${v.ins} days. Inform Mumbai office.</div>` : ''}
+          </div>
+          <div class="text-xs font-bold text-slate-700 pt-1">Vehicle Compliance Papers</div>
+          ${[['RC Expiry', v.rc], ['Insurance Expiry', v.ins], ['Fitness Expiry', v.fit], ['Permit Expiry', v.per]].map(([lbl, d]) => `
+            <div class="bg-white border ${d < 0 ? 'border-red-400' : (d <= 7 ? 'border-amber-400' : 'border-slate-200')} rounded-xl p-3 flex items-center justify-between">
+              <div><div class="text-xs font-bold">${lbl}</div><div class="text-[11px] text-slate-500">Tracked daily at 8:00 AM IST</div></div>
+              ${expiryBadge(d)}
+            </div>`).join('')}
+          ` : `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">No vehicle assigned yet.</div>`}
+        </div>`;
+    }
+
+    function renderDriverDocs() {
+      const dr = getDriver('demo-driver-rajesh');
+      const docs = state.documents.filter(d => d.driverId === dr.id);
+      const okCount = DOC_TYPES.filter(t => {
+        const doc = docs.find(d => d.type === t);
+        return doc && doc.status === 'APPROVED' && (doc.expiryDays === null || doc.expiryDays >= 0);
+      }).length;
+      return `
+        <div class="p-4 space-y-3">
+          <div class="rounded-2xl p-3.5 border ${dr.status === 'ACTIVE' ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'} space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold ${dr.status === 'ACTIVE' ? 'text-emerald-800' : 'text-amber-800'}">${okCount} / 4 Documents Verified</span>
+              ${badge(dr.status)}
+            </div>
+            <div class="h-2 bg-white rounded-full overflow-hidden"><div class="h-full ${dr.status === 'ACTIVE' ? 'bg-emerald-600' : 'bg-amber-500'}" style="width:${okCount * 25}%"></div></div>
+            <div class="text-[11px] text-slate-600">All 4 docs must be APPROVED to stay ACTIVE.</div>
+          </div>
+          ${DOC_TYPES.map(type => {
+            const doc = docs.find(d => d.type === type);
+            return `
+            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold">${DOC_LABELS[type]}</div>
+                  <div class="text-[11px] text-slate-500">${doc?.expiryDays != null ? `Expiry: ${doc.expiryDays}d left` : 'Required KYC document'}</div>
+                </div>
+                ${badge(doc ? doc.status : 'MISSING')}
+              </div>
+              <button onclick="reuploadDriverDoc('${type}')" class="px-3 py-1.5 rounded-lg rn-navy text-white text-[11px] font-semibold">Re-upload Photo</button>
+            </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function reuploadDriverDoc(type) {
+      const doc = state.documents.find(d => d.driverId === 'demo-driver-rajesh' && d.type === type);
+      if (doc) {
+        doc.status = 'PENDING';
+        doc.reason = null;
+        recalcDriverStatus('demo-driver-rajesh');
+        showToast(`${DOC_LABELS[type]} uploaded (PENDING → Driver BLOCKED)`, 'warning');
+        render();
+      }
+    }
+
+    function renderDriverRent() {
+      const bills = state.rentBills.filter(b => b.driverId === 'demo-driver-rajesh');
+      const pays = state.payments.filter(p => p.driverId === 'demo-driver-rajesh');
+      const due = bills.reduce((s, b) => s + b.due, 0);
+      const paid = bills.reduce((s, b) => s + b.paid, 0);
+      return `
+        <div class="p-4 space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="rounded-2xl p-3.5 border ${due > 0 ? 'bg-red-50 border-red-200' : 'bg-emerald-50 border-emerald-200'}">
+              <div class="text-[11px] font-bold ${due > 0 ? 'text-red-700' : 'text-emerald-700'}">Total Due</div>
+              <div class="text-xl font-extrabold ${due > 0 ? 'text-red-700' : 'text-emerald-700'}">${inr(due)}</div>
+            </div>
+            <div class="rounded-2xl p-3.5 border bg-emerald-50 border-emerald-200">
+              <div class="text-[11px] font-bold text-emerald-700">Total Paid</div>
+              <div class="text-xl font-extrabold text-emerald-700">${inr(paid)}</div>
+            </div>
+          </div>
+          <div class="text-xs font-bold text-slate-700 pt-1">Weekly Rent Bills</div>
+          ${bills.map(b => `
+            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between"><span class="text-xs font-bold">${b.week}</span>${badge(b.status)}</div>
+              <div class="grid grid-cols-3 text-xs">
+                <div><span class="text-slate-400 text-[10px] block">Rent</span><b>${inr(b.rent)}</b></div>
+                <div><span class="text-slate-400 text-[10px] block">Paid</span><b class="text-emerald-700">${inr(b.paid)}</b></div>
+                <div><span class="text-slate-400 text-[10px] block">Due</span><b class="${b.due > 0 ? 'text-red-600' : 'text-emerald-700'}">${inr(b.due)}</b></div>
+              </div>
+            </div>`).join('')}
+          <div class="text-xs font-bold text-slate-700 pt-1">Payment History</div>
+          ${pays.map(p => `
+            <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+              <div><div class="text-xs font-bold">${inr(p.amount)}</div><div class="text-[11px] text-slate-500">via ${p.mode} • ${p.date}</div></div>
+              ${badge('RECEIVED')}
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function renderDriverProfile() {
+      const dr = getDriver('demo-driver-rajesh');
+      return `
+        <div class="p-4 space-y-3">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 text-center space-y-2">
+            <div class="w-16 h-16 mx-auto rounded-full rn-navy text-white flex items-center justify-center text-2xl font-extrabold">R</div>
+            <div class="text-base font-extrabold">${dr.name}</div>
+            <div class="text-xs text-slate-500">${dr.city} Fleet Partner</div>
+            ${badge(dr.status)}
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 text-xs">
+            <div><label class="text-slate-500 font-semibold block mb-1">Full Name</label><input id="pfName" value="${dr.name}" class="w-full px-3 py-2 border border-slate-200 rounded-xl font-semibold" /></div>
+            <div><label class="text-slate-500 font-semibold block mb-1">Mobile (Read-only)</label><input disabled value="${dr.phone}" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-100 text-slate-500" /></div>
+            <div><label class="text-slate-500 font-semibold block mb-1">Address</label><textarea id="pfAddr" rows="2" class="w-full px-3 py-2 border border-slate-200 rounded-xl">${dr.address}</textarea></div>
+            <button onclick="saveDriverProfile()" class="w-full py-2.5 rounded-xl rn-navy text-white font-bold">Save Profile</button>
+          </div>
+        </div>`;
+    }
+
+    function saveDriverProfile() {
+      const dr = getDriver('demo-driver-rajesh');
+      dr.name = document.getElementById('pfName').value.trim() || dr.name;
+      dr.address = document.getElementById('pfAddr').value.trim();
+      showToast('Profile saved!');
+      render();
+    }
+
+    function renderManagerDash() {
+      const drivers = scopedDrivers();
+      const vehicles = scopedVehicles();
+      const docs = scopedDocs();
+      const alerts = getExpiryAlerts();
+      const bills = scopedBills();
+      const due = bills.reduce((s, b) => s + b.due, 0);
+      const paid = bills.reduce((s, b) => s + b.paid, 0);
+      const pending = docs.filter(d => d.status === 'PENDING');
+      const exp7 = alerts.filter(a => a.days >= 0 && a.days <= 7).length;
+      const expired = alerts.filter(a => a.days < 0).length;
+
+      return `
+        <div class="p-4 space-y-3">
+          <div class="rn-navy-grad rounded-2xl p-4 text-white flex items-center justify-between">
+            <div>
+              <div class="text-base font-extrabold">${state.user.name}</div>
+              <div class="text-[11.5px] text-white/75">${state.role === 'owner' ? 'All Cities Overview' : `${state.user.city} Operations`}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full rn-amber text-[#0F2744] text-[10px] font-extrabold uppercase">${state.role}</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="setTab(1)" class="text-left bg-white border border-slate-200 rounded-2xl p-3">
+              <div class="text-[11px] text-slate-500 font-semibold">Total Drivers</div>
+              <div class="text-2xl font-extrabold text-[#0F2744]">${drivers.length}</div>
+              <div class="text-[10.5px] text-slate-500">${drivers.filter(d => d.status === 'ACTIVE').length} Active • ${drivers.filter(d => d.status === 'BLOCKED').length} Blocked</div>
+            </button>
+            <button onclick="setTab(2)" class="text-left bg-blue-50 border border-blue-200 rounded-2xl p-3">
+              <div class="text-[11px] text-slate-600 font-semibold">Total Vehicles</div>
+              <div class="text-2xl font-extrabold text-blue-700">${vehicles.length}</div>
+              <div class="text-[10.5px] text-slate-600">${vehicles.filter(v => v.driverId).length} Assigned</div>
+            </button>
+            <button onclick="setTab(1)" class="text-left bg-amber-50 border border-amber-200 rounded-2xl p-3">
+              <div class="text-[11px] text-slate-600 font-semibold">Pending Docs</div>
+              <div class="text-2xl font-extrabold text-amber-700">${pending.length}</div>
+              <div class="text-[10.5px] text-slate-600">Awaiting review</div>
+            </button>
+            <button onclick="setTab(3)" class="text-left bg-red-50 border border-red-200 rounded-2xl p-3">
+              <div class="text-[11px] text-slate-600 font-semibold">Expiring ≤ 7d</div>
+              <div class="text-2xl font-extrabold text-red-600">${exp7}</div>
+              <div class="text-[10.5px] text-red-700 font-semibold">${expired} already expired</div>
+            </button>
+          </div>
+
+          <button onclick="setTab(4)" class="w-full text-left bg-white border border-red-200 rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-slate-500 font-semibold">Total Rent Due</div>
+              <div class="text-xl font-extrabold text-red-600">${inr(due)}</div>
+              <div class="text-[11px] text-slate-500">Collected: ${inr(paid)}</div>
+            </div>
+            <span class="text-slate-400 text-xl">›</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="openAddVehicle()" class="py-2.5 rounded-xl rn-navy text-white text-xs font-bold">+ Add Vehicle</button>
+            <button onclick="setTab(4)" class="py-2.5 rounded-xl bg-white border border-slate-300 text-[#0F2744] text-xs font-bold">Collect Rent</button>
+          </div>
+
+          <div class="text-xs font-bold text-slate-700 pt-1">Urgent Expiry Alerts</div>
+          ${alerts.slice(0, 3).map(a => `
+            <button onclick="${a.driverId ? `openDriverDetail('${a.driverId}')` : 'setTab(3)'}" class="w-full text-left bg-white border ${a.days < 0 ? 'border-red-400 bg-red-50/40' : 'border-slate-200'} rounded-xl p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold truncate ${a.days < 0 ? 'text-red-700' : ''}">${a.title}</div>
+                <div class="text-[10.5px] text-slate-500 truncate">${a.sub}</div>
+              </div>
+              ${expiryBadge(a.days)}
+            </button>`).join('')}
+        </div>`;
+    }
+
+    function renderManagerDrivers() {
+      const q = state.driverSearch.toLowerCase();
+      const list = scopedDrivers().filter(d => {
+        const matchQ = !q || d.name.toLowerCase().includes(q) || d.phone.includes(q);
+        const matchF = state.driverFilter === 'ALL' || d.status === state.driverFilter;
+        return matchQ && matchF;
+      });
+      return `
+        <div class="p-4 space-y-3">
+          <input value="${state.driverSearch}" oninput="state.driverSearch=this.value; render();" placeholder="Search name or phone..." class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl outline-none" />
+          <div class="flex gap-1.5">
+            ${['ALL', 'ACTIVE', 'BLOCKED'].map(f => `<button onclick="state.driverFilter='${f}'; render();" class="px-3 py-1 rounded-full text-[11px] font-bold ${state.driverFilter === f ? 'rn-navy text-white' : 'bg-white border border-slate-200 text-slate-600'}">${f}</button>`).join('')}
+          </div>
+          <div class="space-y-2.5">
+            ${list.map(d => {
+              const docs = state.documents.filter(x => x.driverId === d.id);
+              const appr = docs.filter(x => x.status === 'APPROVED' && (x.expiryDays === null || x.expiryDays >= 0)).length;
+              const pend = docs.filter(x => x.status === 'PENDING').length;
+              return `
+              <button onclick="openDriverDetail('${d.id}')" class="w-full text-left bg-white border border-slate-200 rounded-2xl p-3.5 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full ${d.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'} font-extrabold flex items-center justify-center shrink-0">${d.name[0]}</div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold truncate">${d.name}</span>${badge(d.status)}</div>
+                  <div class="text-[11px] text-slate-500">${d.phone} • ${d.city}</div>
+                  <div class="text-[10.5px] font-semibold ${pend > 0 ? 'text-amber-700' : 'text-slate-400'}">Docs: ${appr}/4 approved${pend > 0 ? ` • ${pend} pending` : ''}</div>
+                </div>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    function renderDriverDetail(driverId) {
+      const dr = getDriver(driverId);
+      const docs = state.documents.filter(d => d.driverId === driverId);
+      return `
+        <div class="p-4 space-y-3">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <div><div class="text-base font-extrabold">${dr.name}</div><div class="text-xs text-slate-500">${dr.phone} • ${dr.city}</div></div>
+              ${badge(dr.status)}
+            </div>
+            <div class="text-[11px] text-slate-600">${dr.address}</div>
+          </div>
+          ${dr.status === 'BLOCKED' ? `<div class="bg-red-50 border border-red-200 rounded-xl p-2.5 text-[11px] text-red-700 font-semibold">🚫 Vehicle assignment locked until all 4 documents are APPROVED &amp; unexpired.</div>` : ''}
+          <div class="text-xs font-bold text-slate-700">KYC Documents</div>
+          ${DOC_TYPES.map(type => {
+            const doc = docs.find(d => d.type === type);
+            const expired = doc?.expiryDays != null && doc.expiryDays < 0;
+            return `
+            <div class="bg-white border ${expired ? 'border-red-400' : 'border-slate-200'} rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold">${DOC_LABELS[type]}</span>
+                ${badge(expired ? 'EXPIRED' : (doc?.status || 'MISSING'))}
+              </div>
+              ${doc?.expiryDays != null ? `<div class="text-[11px] font-semibold ${expired ? 'text-red-600' : 'text-slate-600'}">Expiry: ${expired ? `Expired ${Math.abs(doc.expiryDays)}d ago` : `${doc.expiryDays}d left`}</div>` : ''}
+              ${doc?.status === 'REJECTED' && doc.reason ? `<div class="bg-red-50 rounded-lg p-2 text-[11px] text-red-700 font-semibold">Reason: ${doc.reason}</div>` : ''}
+              ${doc ? `
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="openRejectModal('${doc.id}')" class="py-1.5 rounded-lg border border-red-300 text-red-700 text-xs font-bold">Reject</button>
+                <button onclick="approveDoc('${doc.id}')" ${doc.status === 'APPROVED' ? 'disabled' : ''} class="py-1.5 rounded-lg bg-emerald-600 disabled:bg-emerald-300 text-white text-xs font-bold">${doc.status === 'APPROVED' ? 'Approved' : 'Approve'}</button>
+              </div>` : ''}
+            </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function approveDoc(docId) {
+      const doc = state.documents.find(d => d.id === docId);
+      if (!doc) return;
+      doc.status = 'APPROVED'; doc.reason = null;
+      recalcDriverStatus(doc.driverId);
+      const dr = getDriver(doc.driverId);
+      showToast(`${DOC_LABELS[doc.type]} approved! Driver status: ${dr.status}`, dr.status === 'ACTIVE' ? 'success' : 'info');
+      render();
+    }
+
+    function openRejectModal(docId) {
+      const doc = state.documents.find(d => d.id === docId);
+      openModal(`
+        <div class="space-y-3">
+          <div class="text-sm font-bold">Reject ${DOC_LABELS[doc.type]}</div>
+          <textarea id="rejReason" rows="3" placeholder="Enter rejection reason..." class="w-full p-2.5 text-xs border border-slate-300 rounded-xl outline-none"></textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="closeModal()" class="py-2 rounded-xl border border-slate-200 text-xs font-semibold">Cancel</button>
+            <button onclick="confirmReject('${docId}')" class="py-2 rounded-xl bg-red-600 text-white text-xs font-bold">Reject</button>
+          </div>
+        </div>`);
+    }
+
+    function confirmReject(docId) {
+      const reason = document.getElementById('rejReason').value.trim();
+      if (!reason) { showToast('Please enter a reason', 'danger'); return; }
+      const doc = state.documents.find(d => d.id === docId);
+      doc.status = 'REJECTED'; doc.reason = reason;
+      recalcDriverStatus(doc.driverId);
+      closeModal();
+      showToast(`${DOC_LABELS[doc.type]} rejected. Driver set to BLOCKED.`, 'danger');
+      render();
+    }
+
+    function renderManagerVehicles() {
+      const list = scopedVehicles();
+      return `
+        <div class="p-4 space-y-3">
+          <button onclick="openAddVehicle()" class="w-full py-2.5 rounded-xl rn-navy text-white text-xs font-bold">+ Add New Vehicle</button>
+          ${list.map(v => {
+            const dr = v.driverId ? getDriver(v.driverId) : null;
+            const exp = v.rc < 0 || v.ins < 0 || v.fit < 0 || v.per < 0;
+            return `
+            <div class="bg-white border ${exp ? 'border-red-400' : 'border-slate-200'} rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div><div class="text-sm font-extrabold">${v.number}</div><div class="text-[11px] text-slate-500">${v.model} • ${v.city}</div></div>
+                ${badge(exp ? 'EXPIRED' : (dr ? 'ASSIGNED' : 'AVAILABLE'))}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['RC', v.rc], ['Ins', v.ins], ['Fit', v.fit], ['Per', v.per]].map(([k, d]) => `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${d < 0 ? 'bg-red-100 text-red-700' : (d <= 7 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700')}">${k}: ${d < 0 ? `Exp ${Math.abs(d)}d` : `${d}d`}</span>`).join('')}
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <span class="text-xs font-semibold text-slate-700">${dr ? `Driver: ${dr.name}` : 'Unassigned'}</span>
+                <button onclick="openAssignModal('${v.id}')" class="px-3 py-1 rounded-lg border border-slate-300 text-[11px] font-bold text-[#0F2744]">${dr ? 'Reassign' : 'Assign Driver'}</button>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function openAssignModal(vehicleId) {
+      const v = getVehicle(vehicleId);
+      const drivers = state.drivers.filter(d => d.city === v.city);
+      openModal(`
+        <div class="space-y-3">
+          <div>
+            <div class="text-sm font-extrabold">Assign ${v.number}</div>
+            <div class="text-[11px] text-slate-500">Only ACTIVE drivers can be assigned.</div>
+          </div>
+          <div class="space-y-2">
+            ${drivers.map(d => `
+              <button onclick="assignVehicle('${v.id}', '${d.id}')" class="w-full text-left p-2.5 rounded-xl border ${d.status === 'ACTIVE' ? 'border-slate-200 bg-white' : 'border-red-100 bg-slate-50'} flex items-center justify-between">
+                <div><div class="text-xs font-bold ${d.status === 'BLOCKED' ? 'text-slate-400' : ''}">${d.name}</div><div class="text-[10.5px] ${d.status === 'BLOCKED' ? 'text-red-600 font-semibold' : 'text-slate-500'}">${d.status === 'BLOCKED' ? 'Locked (BLOCKED)' : 'Eligible'}</div></div>
+                ${badge(d.status)}
+              </button>`).join('')}
+          </div>
+          <button onclick="closeModal()" class="w-full py-2 rounded-xl border border-slate-200 text-xs font-semibold">Close</button>
+        </div>`);
+    }
+
+    function assignVehicle(vehicleId, driverId) {
+      const dr = getDriver(driverId);
+      const v = getVehicle(vehicleId);
+      if (dr.status !== 'ACTIVE') {
+        closeModal();
+        showToast('Cannot assign: Driver is BLOCKED until all 4 docs are APPROVED!', 'danger');
+        return;
+      }
+      state.vehicles.forEach(x => { if (x.driverId === driverId) x.driverId = null; });
+      v.driverId = driverId; dr.vehicleId = vehicleId;
+      closeModal();
+      showToast(`${v.number} assigned to ${dr.name}!`);
+      render();
+    }
+
+    function renderAddVehicle() {
+      return `
+        <div class="p-4 space-y-3">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
+            <div><label class="font-semibold text-slate-500 block mb-1">Vehicle Number</label><input id="avNum" placeholder="MH-01-RN-5555" class="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold uppercase" /></div>
+            <div><label class="font-semibold text-slate-500 block mb-1">Model</label><input id="avMod" placeholder="Maruti Dzire CNG" class="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="font-semibold text-slate-500 block mb-1">RC (days left)</label><input id="avRc" type="number" value="365" class="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+              <div><label class="font-semibold text-slate-500 block mb-1">Insurance (days)</label><input id="avIns" type="number" value="180" class="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+              <div><label class="font-semibold text-slate-500 block mb-1">Fitness (days)</label><input id="avFit" type="number" value="365" class="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+              <div><label class="font-semibold text-slate-500 block mb-1">Permit (days)</label><input id="avPer" type="number" value="365" class="w-full px-3 py-2 border border-slate-200 rounded-xl" /></div>
+            </div>
+            <button onclick="saveNewVehicle()" class="w-full py-2.5 rounded-xl rn-navy text-white font-bold">Save Vehicle</button>
+          </div>
+        </div>`;
+    }
+
+    function saveNewVehicle() {
+      const number = document.getElementById('avNum').value.trim().toUpperCase();
+      const model = document.getElementById('avMod').value.trim();
+      if (!number || !model) { showToast('Enter vehicle number and model', 'danger'); return; }
+      state.vehicles.unshift({
+        id: 'veh_' + Date.now(), number, model, city: state.user?.city || 'Mumbai', driverId: null,
+        rc: Number(document.getElementById('avRc').value || 365),
+        ins: Number(document.getElementById('avIns').value || 180),
+        fit: Number(document.getElementById('avFit').value || 365),
+        per: Number(document.getElementById('avPer').value || 365),
+      });
+      state.view = 'manager'; state.tab = 2;
+      showToast(`${number} added to fleet!`);
+      render();
+    }
+
+    function renderManagerExpiry() {
+      const all = getExpiryAlerts();
+      const list = all.filter(a => {
+        if (state.expiryFilter === 'EXP') return a.days < 0;
+        if (state.expiryFilter === '1D') return a.days >= 0 && a.days <= 1;
+        if (state.expiryFilter === '7D') return a.days >= 0 && a.days <= 7;
+        return true;
+      });
+      return `
+        <div class="p-4 space-y-3">
+          <div class="flex gap-1.5 overflow-x-auto pb-1">
+            ${[['ALL', `All (${all.length})`], ['EXP', 'Expired'], ['1D', '≤1d'], ['7D', '≤7d']].map(([k, lbl]) => `
+              <button onclick="state.expiryFilter='${k}'; render();" class="px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${state.expiryFilter === k ? (k === 'EXP' ? 'bg-red-600 text-white' : 'rn-navy text-white') : 'bg-white border border-slate-200 text-slate-600'}">${lbl}</button>`).join('')}
+          </div>
+          ${list.map(a => `
+            <div class="border rounded-2xl p-3.5 flex items-center justify-between gap-2 ${a.days < 0 ? 'bg-red-50 border-red-400' : 'bg-white border-slate-200'}">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold truncate ${a.days < 0 ? 'text-red-700' : ''}">${a.title}</div>
+                <div class="text-[11px] text-slate-500 truncate">${a.sub}</div>
+              </div>
+              ${expiryBadge(a.days)}
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function renderManagerRent() {
+      const bills = scopedBills().filter(b => state.rentFilter === 'ALL' || b.status === state.rentFilter);
+      const all = scopedBills();
+      const totalDue = all.reduce((s, b) => s + b.due, 0);
+      const totalPaid = all.reduce((s, b) => s + b.paid, 0);
+      return `
+        <div class="p-4 space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-red-50 rounded-xl p-3"><div class="text-[10.5px] font-bold text-red-700">Total Due</div><div class="text-lg font-extrabold text-red-700">${inr(totalDue)}</div></div>
+            <div class="bg-emerald-50 rounded-xl p-3"><div class="text-[10.5px] font-bold text-emerald-700">Collected</div><div class="text-lg font-extrabold text-emerald-700">${inr(totalPaid)}</div></div>
+          </div>
+          <div class="flex gap-1.5">
+            ${['ALL', 'DUE', 'PARTIAL', 'PAID'].map(f => `<button onclick="state.rentFilter='${f}'; render();" class="px-3 py-1 rounded-full text-[11px] font-bold ${state.rentFilter === f ? 'rn-navy text-white' : 'bg-white border border-slate-200 text-slate-600'}">${f}</button>`).join('')}
+          </div>
+          ${bills.map(b => {
+            const dr = getDriver(b.driverId);
+            return `
+            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <div><div class="text-xs font-extrabold">${dr?.name || ''}</div><div class="text-[10.5px] text-slate-500">${b.city} • ${b.week}</div></div>
+                ${badge(b.status)}
+              </div>
+              <div class="grid grid-cols-3 text-xs">
+                <div><span class="text-[10px] text-slate-400 block">Rent</span><b>${inr(b.rent)}</b></div>
+                <div><span class="text-[10px] text-slate-400 block">Paid</span><b class="text-emerald-700">${inr(b.paid)}</b></div>
+                <div><span class="text-[10px] text-slate-400 block">Due</span><b class="${b.due > 0 ? 'text-red-600' : 'text-emerald-700'}">${inr(b.due)}</b></div>
+              </div>
+              ${b.due > 0 ? `<button onclick="openPayModal('${b.id}')" class="w-full py-2 rounded-xl rn-navy text-white text-xs font-bold">Mark Payment Received</button>` : ''}
+            </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function openPayModal(billId) {
+      const b = state.rentBills.find(x => x.id === billId);
+      const dr = getDriver(b.driverId);
+      openModal(`
+        <div class="space-y-3">
+          <div class="text-sm font-extrabold">Mark Payment Received</div>
+          <div class="text-xs text-slate-500">${dr.name} • Remaining Due: <b class="text-red-600">${inr(b.due)}</b></div>
+          <input id="payAmt" type="number" value="${b.due}" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-bold" />
+          <div class="flex gap-2">
+            ${['UPI', 'CASH', 'BANK'].map((m, i) => `<label class="flex-1"><input type="radio" name="payMode" value="${m}" ${i === 0 ? 'checked' : ''} class="peer hidden"/><div class="text-center py-1.5 rounded-lg border border-slate-200 text-xs font-bold peer-checked:bg-[#0F2744] peer-checked:text-white cursor-pointer">${m}</div></label>`).join('')}
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="closeModal()" class="py-2 rounded-xl border border-slate-200 text-xs font-semibold">Cancel</button>
+            <button onclick="confirmPay('${billId}')" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Confirm</button>
+          </div>
+        </div>`);
+    }
+
+    function confirmPay(billId) {
+      const amt = Number(document.getElementById('payAmt').value || 0);
+      const mode = document.querySelector('input[name="payMode"]:checked').value;
+      if (amt <= 0) { showToast('Enter valid amount', 'danger'); return; }
+      const b = state.rentBills.find(x => x.id === billId);
+      b.paid += amt; b.due = Math.max(0, b.rent - b.paid); b.status = b.due <= 0 ? 'PAID' : 'PARTIAL';
+      state.payments.unshift({ id: 'p_' + Date.now(), driverId: b.driverId, amount: amt, mode, date: 'Just now' });
+      closeModal();
+      showToast(`Recorded ${inr(amt)} via ${mode}!`);
+      render();
+    }
+
+    function renderNotifications() {
+      const list = state.notifications.filter(n => n.userId === state.user?.uid);
+      return `
+        <div class="p-4 space-y-2.5">
+          ${list.length ? `<button onclick="markAllRead()" class="text-xs font-bold text-[#0F2744] underline mb-1">Mark all read</button>` : ''}
+          ${list.length ? list.map(n => `
+            <div class="border rounded-2xl p-3.5 ${n.read ? 'bg-white border-slate-200' : 'bg-blue-50 border-blue-200'}">
+              <div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold">${n.title}</span><span class="text-[10px] text-slate-400">${n.time}</span></div>
+              <div class="text-[11.5px] text-slate-600 mt-1">${n.body}</div>
+            </div>`).join('') : `<div class="text-center text-xs text-slate-500 py-12">No notifications yet.</div>`}
+        </div>`;
+    }
+
+    function markAllRead() {
+      state.notifications.forEach(n => { if (n.userId === state.user?.uid) n.read = true; });
+      render();
+    }
+
+    state = createInitialState();
+    render();
+  </script>
+</body>
+</html>
